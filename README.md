@@ -41,7 +41,9 @@ From [Katalon Cli](https://github.com/kms-technology/katalon-cli)
 
 ## Testing
 
-You can test the extension first before publishing it like this:
+No organization admin? Test on your own Azure DevOps Server in a Windows VM: [docs/testing-on-azure-devops-server.md](docs/testing-on-azure-devops-server.md).
+
+Or test through the Marketplace like this:
 
 - Prepare a private package
   - Change the `"public"` field to `false` in the `"vss-extension.json"` file
