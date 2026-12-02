@@ -66,36 +66,10 @@ steps:
 
 The job may fail at the KRE step because `-version` is not a real run. That is fine. The resolve and download lines are the test.
 
-## 5. Share the server with a teammate on the same LAN
-
-For a Mac host with a NAT VM. The teammate installs nothing.
-
-- [ ] VM: `ipconfig` -> note the IPv4 address (`<vm-ip>`).
-- [ ] VM: create an account for the teammate and add it in **Project settings** -> **Permissions**:
-```powershell
-net user teammate "<strong-password>" /add
-```
-- [ ] Mac: get the office LAN address (`<mac-ip>`):
-```bash
-ipconfig getifaddr en0
-```
-- [ ] Mac: forward port 80 to the VM. Keep the terminal open:
-```bash
-brew install socat
-sudo socat TCP-LISTEN:80,fork,reuseaddr TCP:<vm-ip>:80
-```
-- [ ] Send the teammate `http://<mac-ip>/DefaultCollection/`. Login: `<VMNAME>\teammate` (`hostname` shows `<VMNAME>`).
-
-Use port 80. Azure DevOps drops the port from page links, so another port gives a blank page.
-
-To stop: `Ctrl+C`, then `net user teammate /active:no` in the VM.
-
 ## Problems
 
 | Symptom | Fix |
 | --- | --- |
-| Teammate sees a blank page after login | The forward is not on port 80. |
-| Teammate times out | Wrong Mac address, or macOS firewall. Allow `socat`. |
 | `Unsupported architecture: arm64` | Reinstall the x64 agent. |
 | `TF255271` at the end of the wizard | See step 1. |
 | Upload rejected | Raise the version, or remove the old extension. |
