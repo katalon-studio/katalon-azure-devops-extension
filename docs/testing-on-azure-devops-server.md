@@ -68,53 +68,34 @@ The job may fail at the KRE step because `-version` is not a real run. That is f
 
 ## 5. Share the server with a teammate on the same LAN
 
-Use this when the VM runs on a Mac with NAT networking (VMware Fusion). A teammate cannot reach the VM's NAT address. Your Mac can. Forward port 80 from the Mac to the VM. The teammate installs nothing.
+For a Mac host with a NAT VM. The teammate installs nothing.
 
-Do not use ngrok or other HTTP tunnels. They break the Windows (NTLM) login, and Azure DevOps writes `http://` asset links that the browser blocks as mixed content. A plain TCP forward has neither problem.
-
-**In the VM**
-
-- [ ] Get the VM address: `ipconfig` -> IPv4 Address (example `172.16.178.50`).
-- [ ] Create a Windows account for the teammate. Do not share your own password:
+- [ ] VM: `ipconfig` -> note the IPv4 address (`<vm-ip>`).
+- [ ] VM: create an account for the teammate and add it in **Project settings** -> **Permissions**:
 ```powershell
 net user teammate "<strong-password>" /add
 ```
-- [ ] Open `http://localhost/DefaultCollection` -> **Project settings** -> **Permissions** -> add `<VMNAME>\teammate` to **Contributors**. Get `<VMNAME>` with `hostname`.
-
-**On the Mac**
-
-- [ ] Find the Mac's office LAN address (the one on the same subnet as the teammate):
+- [ ] Mac: get the office LAN address (`<mac-ip>`):
 ```bash
 ipconfig getifaddr en0
 ```
-  Do not use the `172.16.x.x` or `192.168.x.x` addresses of the VMware networks. The teammate cannot reach them.
-- [ ] Install `socat` once, then forward port 80 to the VM. Port 80 needs `sudo`:
+- [ ] Mac: forward port 80 to the VM. Keep the terminal open:
 ```bash
 brew install socat
 sudo socat TCP-LISTEN:80,fork,reuseaddr TCP:<vm-ip>:80
 ```
-- [ ] Keep that terminal open. `Ctrl+C` stops the forward. Click **Allow** if macOS asks about incoming connections.
-- [ ] Send the teammate `http://<mac-lan-ip>/DefaultCollection/`. They log in as `<VMNAME>\teammate`.
+- [ ] Send the teammate `http://<mac-ip>/DefaultCollection/`. Login: `<VMNAME>\teammate` (`hostname` shows `<VMNAME>`).
 
-**Why port 80.** Azure DevOps builds page links from the host the browser used and drops the port. A forward on port 8080 loads the login, then shows a blank page, because the stylesheets are requested from port 80.
+Use port 80. Azure DevOps drops the port from page links, so another port gives a blank page.
 
-**Check before you send the link.** From the Mac:
-```bash
-curl -I http://<mac-lan-ip>/DefaultCollection/
-```
-Expect `401` with `WWW-Authenticate: NTLM`. This proves the forward reaches IIS.
-
-**When done.** Stop `socat` (`sudo pkill socat`) and disable the account in the VM: `net user teammate /active:no`.
+To stop: `Ctrl+C`, then `net user teammate /active:no` in the VM.
 
 ## Problems
 
 | Symptom | Fix |
 | --- | --- |
-| Teammate sees a blank page after login | The forward is not on port 80. See step 5. |
-| Teammate times out | Wrong Mac address (use the office LAN one), different network or VPN, or macOS firewall. Allow incoming connections for `socat`. |
-| Login dialog keeps coming back | Use `<VMNAME>\teammate`, not just `teammate`. Check the account exists and has project permissions. |
-| `socat: Address already in use` | Another process holds port 80. Run `sudo lsof -nP -iTCP:80 -sTCP:LISTEN` and stop it. |
-| `ERR_NGROK_*` or login loop through ngrok | Do not use ngrok for this server. See step 5. |
+| Teammate sees a blank page after login | The forward is not on port 80. |
+| Teammate times out | Wrong Mac address, or macOS firewall. Allow `socat`. |
 | `Unsupported architecture: arm64` | Reinstall the x64 agent. |
 | `TF255271` at the end of the wizard | See step 1. |
 | Upload rejected | Raise the version, or remove the old extension. |
